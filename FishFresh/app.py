@@ -1,13 +1,13 @@
 
+import os
 import streamlit as st
 import tensorflow as tf
 import numpy as np
 from PIL import Image
 
-# =====================================
-# 1. KONFIGURASI HALAMAN
-# =====================================
-
+# ==============================
+# PENGATURAN HALAMAN
+# ==============================
 st.set_page_config(
     page_title="FishFresh - Deteksi Kesegaran Ikan",
     page_icon="🐟",
@@ -15,292 +15,341 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# =====================================
-# 2. CSS WEBSITE
-# =====================================
-
+# ==============================
+# DESAIN WEBSITE
+# ==============================
 st.markdown("""
 <style>
-
-/* Background utama */
 .stApp {
-    background-color: #F3F8F7;
+    background: linear-gradient(135deg, #eaf4ff, #d5e9ff);
+    color: #102f50;
 }
 
-/* Area konten */
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
 .block-container {
-    max-width: 1100px;
     padding-top: 2rem;
     padding-bottom: 3rem;
+    max-width: 1150px;
 }
 
 /* Semua tulisan */
-html, body, [class*="css"],
-.stApp, p, label, h1, h2, h3, h4 {
-    color: #173B36 !important;
+.stApp, .stMarkdown, p, label {
+    color: #173b60;
 }
 
-/* Header */
+h1, h2, h3 {
+    color: #073763 !important;
+    font-weight: 800 !important;
+}
+
+/* Judul utama */
 .hero {
-    background: linear-gradient(135deg, #075E54, #11998E);
+    background: linear-gradient(120deg, #063b70, #0878bd);
     padding: 38px 25px;
     border-radius: 22px;
     text-align: center;
+    color: white !important;
+    box-shadow: 0 8px 22px rgba(0, 50, 100, 0.20);
     margin-bottom: 25px;
 }
 
 .hero h1 {
     color: white !important;
-    font-size: 42px;
-    margin-bottom: 8px;
+    font-size: 42px !important;
+    margin-bottom: 10px;
 }
 
 .hero p {
-    color: #E5FFFA !important;
+    color: #ffffff !important;
     font-size: 17px;
+    font-weight: 600;
 }
 
-/* Kartu */
+/* Kotak informasi */
 .info-card {
     background: white;
     padding: 22px;
     border-radius: 16px;
-    border: 1px solid #DCEAE6;
+    border: 2px solid #b5d9f5;
+    box-shadow: 0 4px 12px rgba(0, 50, 100, 0.08);
     margin-bottom: 18px;
 }
 
-/* Tombol */
-.stButton > button {
-    background-color: #087E70 !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 12px !important;
-    min-height: 48px;
-    font-weight: bold !important;
-    width: 100%;
+.info-card h3 {
+    color: #07528a !important;
 }
 
-.stButton > button:hover {
-    background-color: #065F55 !important;
-    color: white !important;
+.info-card p {
+    color: #234765 !important;
+    font-size: 16px;
+    font-weight: 500;
 }
 
-/* Hasil deteksi */
+/* Kotak hasil */
 .result-card {
-    background: white;
-    padding: 25px;
+    background: #ffffff;
+    border: 3px solid #1685c5;
     border-radius: 18px;
+    padding: 25px;
     text-align: center;
-    border: 2px solid #DCEAE6;
-    margin-top: 15px;
+    box-shadow: 0 5px 16px rgba(0, 60, 120, 0.12);
+    margin-top: 20px;
 }
 
 .result-card h2 {
-    font-size: 29px;
-    margin: 10px 0;
+    color: #073763 !important;
 }
 
 .result-card p {
+    color: #234765 !important;
     font-size: 17px;
+    font-weight: 700;
 }
 
 /* Upload */
 [data-testid="stFileUploader"] {
     background: white;
-    padding: 15px;
-    border-radius: 14px;
+    padding: 20px;
+    border-radius: 16px;
+    border: 2px dashed #1685c5;
 }
 
-/* Footer */
-.footer {
+[data-testid="stFileUploader"] * {
+    color: #123d62 !important;
+    font-weight: 600 !important;
+}
+
+/* Tombol */
+.stButton button {
+    background: #0869a8;
+    color: white !important;
+    border-radius: 10px;
+    border: none;
+    font-weight: 700;
+}
+
+/* Kartu anggota */
+.member-card {
+    background: white;
+    border: 2px solid #b5d9f5;
+    border-radius: 16px;
+    padding: 18px;
     text-align: center;
-    color: #58716C !important;
-    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 50, 100, 0.08);
+}
+
+.member-card h4 {
+    color: #07528a !important;
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.member-card p {
+    color: #234765 !important;
+    font-weight: 700;
     font-size: 14px;
 }
 
-/* Tampilan HP */
-@media (max-width: 640px) {
-    .hero {
-        padding: 25px 15px;
-    }
-
-    .hero h1 {
-        font-size: 30px;
-    }
-
-    .hero p {
-        font-size: 14px;
-    }
-
-    .block-container {
-        padding: 1rem;
-    }
+.footer {
+    background: #063b70;
+    color: white !important;
+    padding: 18px;
+    border-radius: 14px;
+    text-align: center;
+    margin-top: 35px;
+    font-weight: 600;
 }
 
+.footer p {
+    color: white !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
-
-# =====================================
-# 3. MEMUAT MODEL CNN
-# =====================================
-
-@st.cache_resource
-def load_model():
-    return tf.keras.models.load_model(
-        "model/model_ikan_tongkol.keras"
-    )
-
-
-# =====================================
-# 4. HEADER WEBSITE
-# =====================================
-
+# ==============================
+# HEADER
+# ==============================
 st.markdown("""
 <div class="hero">
     <h1>🐟 FishFresh</h1>
-    <p>Sistem Deteksi Kesegaran Ikan Tongkol</p>
-    <p>Berbasis Deep Learning CNN - MobileNetV2</p>
+    <p>Sistem Deteksi Kesegaran Ikan Tongkol Berbasis Deep Learning</p>
+    <p>Kenali kualitas ikan dengan mudah, cepat, dan praktis.</p>
 </div>
 """, unsafe_allow_html=True)
 
-
-# =====================================
-# 5. INFORMASI WEBSITE
-# =====================================
-
+# ==============================
+# INFORMASI
+# ==============================
 st.markdown("""
 <div class="info-card">
-    <h3>Selamat Datang di FishFresh!</h3>
+    <h3>🌊 Tentang FishFresh</h3>
     <p>
-    FishFresh merupakan aplikasi klasifikasi citra
-    untuk membantu mengidentifikasi kesegaran ikan tongkol
-    melalui gambar.
-    </p>
-    <p>
-    Silakan unggah foto ikan untuk memulai proses deteksi.
+    FishFresh merupakan aplikasi berbasis kecerdasan buatan
+    yang digunakan untuk mendeteksi tingkat kesegaran ikan tongkol
+    melalui gambar. Sistem ini menggunakan metode Convolutional
+    Neural Network (CNN) dengan arsitektur MobileNetV2.
     </p>
 </div>
 """, unsafe_allow_html=True)
 
+# ==============================
+# MODEL
+# ==============================
+@st.cache_resource
+def load_model():
+    return tf.keras.models.load_model(
+        "model/model_ikan_tongkol_baru.keras"
+    )
 
-# =====================================
-# 6. UPLOAD GAMBAR
-# =====================================
-
-st.subheader("📸 Upload Foto Ikan Tongkol")
+# ==============================
+# UPLOAD GAMBAR
+# ==============================
+st.markdown("## 📸 Deteksi Kesegaran Ikan")
+st.markdown("""
+<div class="info-card">
+    <p>Silakan unggah foto ikan tongkol untuk mengetahui tingkat kesegarannya.</p>
+</div>
+""", unsafe_allow_html=True)
 
 uploaded_file = st.file_uploader(
-    "Pilih gambar dari perangkat kamu",
+    "Pilih gambar ikan tongkol",
     type=["jpg", "jpeg", "png"]
 )
-
-
-# =====================================
-# 7. PROSES DETEKSI
-# =====================================
 
 if uploaded_file is not None:
 
     img = Image.open(uploaded_file).convert("RGB")
 
-    col1, col2 = st.columns([1, 1])
+    col1, col2 = st.columns(2)
 
     with col1:
-        st.image(
-            img,
-            caption="Foto ikan yang diunggah",
-            use_container_width=True
-        )
+        st.markdown("### 🖼️ Gambar yang Diunggah")
+        st.image(img, use_container_width=True)
 
     with col2:
-        st.markdown("### Hasil Analisis")
-        st.write("Tekan tombol di bawah untuk memulai deteksi.")
+        st.markdown("### 🔍 Hasil Deteksi")
 
-        if st.button("🔍 DETEKSI KESEGARAN IKAN"):
+        img_resize = img.resize((224, 224))
+        img_array = np.array(img_resize, dtype=np.float32)
 
-            try:
-                with st.spinner("Sedang menganalisis gambar..."):
+        img_array = tf.keras.applications.mobilenet_v2.preprocess_input(
+            img_array
+        )
 
-                    # Memproses gambar
-                    img_resize = img.resize((224, 224))
+        img_array = np.expand_dims(img_array, axis=0)
 
-                    img_array = np.array(
-                        img_resize,
-                        dtype=np.float32
-                    )
+        model = load_model()
+        prediction = float(model.predict(img_array, verbose=0)[0][0])
 
-                    img_array = tf.keras.applications.mobilenet_v2.preprocess_input(
-                        img_array
-                    )
+        if prediction >= 0.5:
+            hasil = "TIDAK SEGAR"
+            confidence = prediction * 100
+            warna = "#c62828"
+            keterangan = "Ikan terdeteksi dalam kondisi tidak segar."
+        else:
+            hasil = "SEGAR"
+            confidence = (1 - prediction) * 100
+            warna = "#087a45"
+            keterangan = "Ikan terdeteksi dalam kondisi segar."
 
-                    img_array = np.expand_dims(
-                        img_array,
-                        axis=0
-                    )
+        st.markdown(f"""
+        <div class="result-card">
+            <h2>Hasil Klasifikasi</h2>
+            <h1 style="color:{warna} !important; font-size:35px;">
+                {hasil}
+            </h1>
+            <p>Tingkat Keyakinan: {confidence:.2f}%</p>
+            <p>{keterangan}</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-                    # Memuat model dan prediksi
-                    model = load_model()
+# ==============================
+# KEUNGGULAN
+# ==============================
+st.markdown("---")
+st.markdown("## ✨ Keunggulan FishFresh")
 
-                    prediction = float(
-                        model.predict(img_array, verbose=0)[0][0]
-                    )
+col1, col2, col3 = st.columns(3)
 
-                    # Kelas 0 = Segar
-                    # Kelas 1 = Tidak segar
-                    if prediction >= 0.5:
-                        hasil = "TIDAK SEGAR"
-                        confidence = prediction * 100
-                        warna = "#FCE8E6"
-                        warna_teks = "#B42318"
-                        keterangan = "Ikan diprediksi termasuk kategori tidak segar."
-                    else:
-                        hasil = "SEGAR"
-                        confidence = (1 - prediction) * 100
-                        warna = "#E5F5EC"
-                        warna_teks = "#137547"
-                        keterangan = "Ikan diprediksi termasuk kategori segar."
+with col1:
+    st.markdown("""
+    <div class="info-card">
+        <h3>⚡ Cepat</h3>
+        <p>Proses deteksi dilakukan secara otomatis.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-                # Menampilkan hasil
-                st.markdown(f"""
-                <div class="result-card"
-                     style="background-color:{warna};">
-                    <p style="color:{warna_teks};">
-                        HASIL DETEKSI
-                    </p>
-                    <h2 style="color:{warna_teks};">
-                        {hasil}
-                    </h2>
-                    <h3 style="color:{warna_teks};">
-                        {confidence:.2f}%
-                    </h3>
-                    <p style="color:{warna_teks};">
-                        Tingkat keyakinan prediksi
-                    </p>
-                    <p style="color:{warna_teks};">
-                        {keterangan}
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
+with col2:
+    st.markdown("""
+    <div class="info-card">
+        <h3>🤖 AI CNN</h3>
+        <p>Menggunakan arsitektur MobileNetV2.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-                st.caption(
-                    "Hasil merupakan prediksi model berdasarkan gambar yang diunggah."
-                )
+with col3:
+    st.markdown("""
+    <div class="info-card">
+        <h3>🐟 Praktis</h3>
+        <p>Cukup unggah gambar untuk mendapatkan hasil.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-            except Exception as e:
-                st.error(f"Terjadi kesalahan saat deteksi: {e}")
+# ==============================
+# ANGGOTA KELOMPOK
+# ==============================
+st.markdown("---")
+st.markdown("## 👩🏻‍💻 Anggota Kelompok")
+st.markdown("### Tim Pengembang FishFresh")
 
+team = [
+    {
+        "nama": "Putri Balqis Nazarra",
+        "nim": "23105111073",
+        "foto": "foto/putri.png"
+    },
+    {
+        "nama": "Nadia Azzahra",
+        "nim": "23105111087",
+        "foto": "foto/nadia.png"
+    },
+    {
+        "nama": "Khairatul Atia",
+        "nim": "23105111005",
+        "foto": "foto/khairatul.png"
+    }
+]
 
-# =====================================
-# 8. FOOTER
-# =====================================
+cols = st.columns(3)
 
+for col, anggota in zip(cols, team):
+    with col:
+        with st.container(border=True):
+            if os.path.exists(anggota["foto"]):
+                st.image(anggota["foto"], width=150)
+            else:
+                st.markdown("## 👩🏻‍🎓")
+
+            st.markdown(
+                f"<h4 style='color:#07528a;text-align:center;'>"
+                f"{anggota['nama']}</h4>",
+                unsafe_allow_html=True
+            )
+            st.markdown(
+                f"<p style='color:#234765;text-align:center;"
+                f"font-weight:bold;'>NIM: {anggota['nim']}</p>",
+                unsafe_allow_html=True
+            )
+
+# ==============================
+# FOOTER
+# ==============================
 st.markdown("""
 <div class="footer">
-    <hr>
-    <b>FishFresh</b><br>
-    Proyek Tugas Besar Pengolahan Citra<br>
-    Klasifikasi Kesegaran Ikan Tongkol Menggunakan CNN MobileNetV2
+    <p>🐟 FishFresh | Sistem Deteksi Kesegaran Ikan Tongkol</p>
+    <p>Teknik Informatika - Universitas Jabal Ghafur</p>
 </div>
 """, unsafe_allow_html=True)
