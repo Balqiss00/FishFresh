@@ -6,6 +6,11 @@ import numpy as np
 from PIL import Image
 
 # ==============================
+# LOKASI FILE
+# ==============================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# ==============================
 # PENGATURAN HALAMAN
 # ==============================
 st.set_page_config(
@@ -35,7 +40,6 @@ st.markdown("""
     max-width: 1150px;
 }
 
-/* Semua tulisan */
 .stApp, .stMarkdown, p, label {
     color: #173b60;
 }
@@ -45,7 +49,6 @@ h1, h2, h3 {
     font-weight: 800 !important;
 }
 
-/* Judul utama */
 .hero {
     background: linear-gradient(120deg, #063b70, #0878bd);
     padding: 38px 25px;
@@ -68,7 +71,6 @@ h1, h2, h3 {
     font-weight: 600;
 }
 
-/* Kotak informasi */
 .info-card {
     background: white;
     padding: 22px;
@@ -88,7 +90,6 @@ h1, h2, h3 {
     font-weight: 500;
 }
 
-/* Kotak hasil */
 .result-card {
     background: #ffffff;
     border: 3px solid #1685c5;
@@ -109,7 +110,6 @@ h1, h2, h3 {
     font-weight: 700;
 }
 
-/* Upload */
 [data-testid="stFileUploader"] {
     background: white;
     padding: 20px;
@@ -122,7 +122,6 @@ h1, h2, h3 {
     font-weight: 600 !important;
 }
 
-/* Tombol */
 .stButton button {
     background: #0869a8;
     color: white !important;
@@ -131,7 +130,6 @@ h1, h2, h3 {
     font-weight: 700;
 }
 
-/* Kartu anggota */
 .member-card {
     background: white;
     border: 2px solid #b5d9f5;
@@ -187,10 +185,10 @@ st.markdown("""
 <div class="info-card">
     <h3>🌊 Tentang FishFresh</h3>
     <p>
-    FishFresh merupakan aplikasi berbasis kecerdasan buatan
-    yang digunakan untuk mendeteksi tingkat kesegaran ikan tongkol
-    melalui gambar. Sistem ini menggunakan metode Convolutional
-    Neural Network (CNN) dengan arsitektur MobileNetV2.
+        FishFresh merupakan aplikasi berbasis kecerdasan buatan
+        yang digunakan untuk mendeteksi tingkat kesegaran ikan tongkol
+        melalui gambar. Sistem ini menggunakan metode Convolutional
+        Neural Network (CNN) dengan arsitektur MobileNetV2.
     </p>
 </div>
 """, unsafe_allow_html=True)
@@ -200,14 +198,18 @@ st.markdown("""
 # ==============================
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model(
-        "model/model_ikan_tongkol_baru.keras"
+    model_path = os.path.join(
+        BASE_DIR,
+        "model",
+        "model_ikan_tongkol_baru.keras"
     )
+    return tf.keras.models.load_model(model_path)
 
 # ==============================
 # UPLOAD GAMBAR
 # ==============================
 st.markdown("## 📸 Deteksi Kesegaran Ikan")
+
 st.markdown("""
 <div class="info-card">
     <p>Silakan unggah foto ikan tongkol untuk mengetahui tingkat kesegarannya.</p>
@@ -242,7 +244,9 @@ if uploaded_file is not None:
         img_array = np.expand_dims(img_array, axis=0)
 
         model = load_model()
-        prediction = float(model.predict(img_array, verbose=0)[0][0])
+        prediction = float(
+            model.predict(img_array, verbose=0)[0][0]
+        )
 
         if prediction >= 0.5:
             hasil = "TIDAK SEGAR"
@@ -323,22 +327,30 @@ team = [
     }
 ]
 
-
 cols = st.columns(3)
 
 for col, anggota in zip(cols, team):
     with col:
         with st.container(border=True):
-            if os.path.exists(anggota["foto"]):
-                st.image(anggota["foto"], width=150)
+
+            foto_path = os.path.join(
+                BASE_DIR,
+                anggota["foto"]
+            )
+
+            if os.path.exists(foto_path):
+                st.image(foto_path, width=150)
             else:
-                st.markdown("## 👩🏻‍🎓")
+                st.warning(
+                    f"Foto {anggota['nama']} tidak ditemukan."
+                )
 
             st.markdown(
                 f"<h4 style='color:#07528a;text-align:center;'>"
                 f"{anggota['nama']}</h4>",
                 unsafe_allow_html=True
             )
+
             st.markdown(
                 f"<p style='color:#234765;text-align:center;"
                 f"font-weight:bold;'>NIM: {anggota['nim']}</p>",
