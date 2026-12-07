@@ -309,19 +309,20 @@ team = [
     {
         "nama": "Putri Balqis Nazarra",
         "nim": "23105111073",
-        "foto": "foto/putri.png"
+        "foto": "putri.png"
     },
     {
         "nama": "Nadia Azzahra",
         "nim": "23105111087",
-        "foto": "foto/nadia.png"
+        "foto": "nadia.png"
     },
     {
         "nama": "Khairatul Atia",
         "nim": "23105111005",
-        "foto": "foto/khairatul.png"
+        "foto": "khairatul.png"
     }
 ]
+
 
 cols = st.columns(3)
 
