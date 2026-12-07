@@ -201,7 +201,7 @@ def load_model():
     model_path = os.path.join(
         BASE_DIR,
         "model",
-        "model_ikan_tongkol_baru.keras"
+        "model_ikan_tongkol.keras"
     )
     return tf.keras.models.load_model(model_path)
 
